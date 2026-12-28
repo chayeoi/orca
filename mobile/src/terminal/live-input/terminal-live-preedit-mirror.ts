@@ -1,3 +1,5 @@
+import { reportedLiveInputComposing } from '../../platform/text-input/live-input-composing-range'
+
 // Unreported preedit may settle on timeout and be corrected later; explicitly reported composition must never time out.
 export const TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS = 300
 
@@ -9,6 +11,23 @@ export type TerminalLiveMirrorStep = {
   readonly appendText: string
   readonly nextSentText: string
   readonly heldText: string
+}
+
+// iOS 10-Key also rewrites compatibility jamo without marking them. Let the
+// existing idle commit deliver standalone letters instead of sending DELs.
+export function terminalLiveComposition(
+  reported: boolean | undefined,
+  text: string,
+  ios: boolean
+): boolean | undefined {
+  if (!ios || reported !== false) {
+    return reportedLiveInputComposing(reported)
+  }
+  // A second dot replaces ㆍ with a conjoining vowel. Keep its onset held too.
+  if (/[ㄱ-ㅎ][ᆞᆢ]$/u.test(text)) {
+    return true
+  }
+  return /[ㄱ-ㅣㆍ]$/u.test(text) ? undefined : false
 }
 
 function isTerminalLiveConjoiningJamo(codePoint: number): boolean {

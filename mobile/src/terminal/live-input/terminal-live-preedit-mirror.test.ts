@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { reportedLiveInputComposing } from '../../platform/text-input/live-input-composing-range'
 import {
   buildTerminalLiveMirrorPayload,
-  computeTerminalLiveMirrorStep
+  computeTerminalLiveMirrorStep,
+  terminalLiveComposition
 } from './terminal-live-preedit-mirror'
 import {
   EMPTY_HIDDEN_FIELD_ORDER_STATE,
@@ -66,6 +67,24 @@ function runHiddenAndroidSequence(
     repairedValues
   }
 }
+
+it('keeps iPhone 10-key vowel rewrites out of the PTY until the syllable settles', () => {
+  let sent = '안'
+  const payloads = []
+  for (const field of ['안ㄴ', '안ㄴㆍ', '안ㄴ', '안ㄴᆢ', '안ㄴ', '안', '안녀']) {
+    const step = computeTerminalLiveMirrorStep(sent, field, {
+      commitHeld: false,
+      composing: terminalLiveComposition(false, field, true)
+    })
+    payloads.push(buildTerminalLiveMirrorPayload(step))
+    sent = step.nextSentText
+  }
+  expect(payloads.join('')).toBe('녀')
+  expect(terminalLiveComposition(false, 'ㅎ', false)).toBe(false)
+  expect(terminalLiveComposition(true, 'ㅎ', true)).toBe(true)
+  expect(terminalLiveComposition(false, '.', true)).toBe(false)
+  expect(computeTerminalLiveMirrorStep('안', '안ㅎ', { commitHeld: true }).appendText).toBe('ㅎ')
+})
 
 describe('terminal live input Android IME order and commit invariants', () => {
   afterEach(() => {

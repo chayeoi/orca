@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react'
 import type { TextInputInstance } from 'react-native'
-import {
-  isAndroidUserAgent,
-  reportedLiveInputComposing
-} from '../../platform/text-input/live-input-composing-range'
+import { isAndroidUserAgent } from '../../platform/text-input/live-input-composing-range'
+import { hostOs } from '../../platform/host-os'
+import { terminalLiveComposition } from './terminal-live-preedit-mirror'
 import { getTerminalLiveSpecialKeyDecision } from './terminal-live-text-commit'
 import {
   applyHiddenLiveInputOrder,
@@ -205,7 +204,7 @@ export function useTerminalLiveInputCommit<TTabType extends string>({
       void applyLiveInputMirror(
         activeHandle,
         normalizeTerminalTextInput(mirrorText),
-        reportedLiveInputComposing(nativeEvent.isComposing)
+        terminalLiveComposition(nativeEvent.isComposing, mirrorText, hostOs() === 'ios')
       )
     },
     [
